@@ -26,3 +26,34 @@ A reproducible Python pipeline (`GeoPandas`, `Shapely`, `Pandas`, `Matplotlib`) 
 1. **Create a Python environment and install dependencies:**
    ```bash
    pip install geopandas shapely pandas matplotlib pyogrio jupyter
+   ```
+2. **Prepare the input data locally:**
+   - Place `PR_AREA_IMOVEL.gpkg` (layer `AREA_IMOVEL`) inside `data/raw/`.
+   - Extract the MapBiomas Alerta shapefile (`.shp` and sidecar files) inside `data/raw/dashboard_alerts-shapefile/`.
+3. **Run the notebook:**
+   - Open `01_auditor_eudr.ipynb` in Jupyter Notebook, JupyterLab, or VS Code and run all cells in order (`Part 1` to `Part 5`).
+4. **Check generated outputs:**
+   - Tabular screening results: `data/processed/eudr_audit_report.csv`
+   - Thematic screening map: `data/processed/eudr_risk_map.png`
+
+## Limitations & Responsible Use
+
+- **Satellite alert vs. legal status:** MapBiomas Alerta detects vegetation suppression remotely; EUDR compliance involves specific regulatory definitions, commodity scope, and legality checks beyond satellite screening.
+- **Detection date vs. clearing date:** `datadetec` reflects detection timing and may differ from the exact clearing event or image dates (`dtimgant` / `dtimgdep`).
+- **Self-declared CAR & overlapping cadastres:** CAR boundaries are self-declared and neighboring/overlapping registrations can cause an alert to appear in more than one property record.
+- **Single UTM zone across Paraná:** Reprojecting the entire state to `EPSG:31982` provides a practical metric workspace, with minor area distortion toward western Paraná (UTM Zone 21S).
+- **Responsible use:** Do not use screening outputs on their own to label individual producers or operators; verify findings with official records and field/technical assessment.
+
+## Repository Structure
+
+```text
+├── 01_auditor_eudr.ipynb
+├── data/
+│   ├── raw/          # Local raw inputs (not published)
+│   └── processed/    # eudr_audit_report.csv and eudr_risk_map.png
+└── README.md
+```
+
+## Author
+
+Eugênio Dias de Oliveira da Silva — Agronomist with experience in environmental licensing, rural extension, and geospatial analysis in Paraná, Brazil.
