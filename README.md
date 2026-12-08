@@ -21,19 +21,8 @@ A reproducible Python pipeline (`GeoPandas`, `Shapely`, `Pandas`, `Matplotlib`) 
 4. **Effective Spatial Join & Non-Overlapping Area:** Uses `sjoin` (`intersects`) to find candidate property-alert pairs, keeps pairs with positive intersection area (`area > 0`) to count distinct alerts and detection years per property, and applies `unary_union` to intersecting alert geometries per property so overlapping alerts are not double-counted.
 5. **Thresholding & Export:** Flags properties with net overlapping area above `0.05 ha` (`500 m²`) and exports `data/processed/eudr_audit_report.csv` and `data/processed/eudr_risk_map.png`.
 
-## Limitations & Responsible Use
+## How to Run
 
-- **Satellite alert vs. legal status:** MapBiomas Alerta detects vegetation suppression remotely; EUDR compliance involves specific regulatory definitions, commodity scope, and legality checks beyond satellite screening.
-- **Detection date vs. clearing date:** `datadetec` reflects detection timing and may differ from the exact clearing event or image dates (`dtimgant` / `dtimgdep`).
-- **Self-declared CAR & overlapping cadastres:** CAR boundaries are self-declared and neighboring/overlapping registrations can cause an alert to appear in more than one property record.
-- **Single UTM zone across Paraná:** Reprojecting the entire state to `EPSG:31982` provides a practical metric workspace, with minor area distortion toward western Paraná (UTM Zone 21S).
-- **Responsible use:** Do not use screening outputs on their own to label individual producers or operators; verify findings with official records and field/technical assessment.
-
-## Repository Structure
-
-```text
-├── 01_auditor_eudr.ipynb
-├── data/
-│   ├── raw/          # Local raw inputs (not published)
-│   └── processed/    # eudr_audit_report.csv and eudr_risk_map.png
-└── README.md
+1. **Create a Python environment and install dependencies:**
+   ```bash
+   pip install geopandas shapely pandas matplotlib pyogrio jupyter
