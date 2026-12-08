@@ -1,29 +1,39 @@
-# EUDR CAR Compliance Auditor (`eudr-car-compliance-auditor`)
+# EUDR CAR Screening: Paraná, Brazil
 
-Automated geospatial screening pipeline in Python (`GeoPandas`, `Shapely`, `Pandas`, `Matplotlib`) that cross-references Brazilian Rural Environmental Registry (`SICAR` / `CAR`) property boundaries with post-2020 deforestation alerts (`MapBiomas Alerta`) to flag potential exposure under the **EU Deforestation Regulation (EUDR)**.
+A reproducible Python pipeline (`GeoPandas`, `Shapely`, `Pandas`, `Matplotlib`) that cross-references rural property boundaries from Brazil's Rural Environmental Registry (CAR/SICAR) with post-2020 vegetation-suppression alerts from MapBiomas Alerta to support first-pass screening under the EU Deforestation Regulation (EUDR).
 
-## Overview & Regulatory Context
+> **Screening Note:** This is a screening tool, not a legal compliance determination. A flagged property is not automatically irregular, and CAR polygons are self-declared and require technical and documentary verification.
 
-Under the **EUDR** (cutoff date: **December 31, 2020**), relevant commodities placed on or exported from the EU market must originate from land not subject to deforestation after the cutoff date and comply with applicable local legislation.
+## Key Results (Paraná State)
 
-This project implements a scalable first-pass compliance screening workflow for the state of **Paraná, Brazil**, combining public property boundaries (`PR_AREA_IMOVEL.gpkg`, layer `AREA_IMOVEL`) with validated alert polygons (`MapBiomas Alerta`) in projected metric coordinates (`SIRGAS 2000 / UTM Zone 22S`, `EPSG:31982`).
+- **CAR properties evaluated:** `553,042`
+- **MapBiomas post-2020 alerts (`datadetec > 2020-12-31`):** `4,403`
+- **Flagged properties (`> 0.05 ha` net overlap):** `5,240`
+- **Sum of net overlapping area across flagged properties:** `13,650.0 ha`
 
-## Key Findings — Paraná Screening Run
+![EUDR Geospatial Screening Map](data/processed/eudr_risk_map.png)
 
-* **CAR Properties Screened:** `553,042` rural properties in Paraná (`EPSG:31982`)
-* **Post-2020 Alerts Evaluated (`datadetec > 2020-12-31`):** `4,403` alerts (filtered from `5,486` state alerts)
-* **Spatial Candidate Properties:** `6,283` CAR polygons with spatial intersection (`intersects` / `intersection`)
-* **Flagged `NON_COMPLIANT` (`> 0.05 ha` / `500 m²` cartographic tolerance):** `5,240` properties (`0.95%` of total CAR records)
-* **Top Absolute Alert Volumes in Sample:** Highest post-2020 intersected areas in the top-10 ranking occurred in large-area properties such as **Quedas do Iguaçu** (`336.76 ha` out of `23,592.44 ha`, `1.43%`), **Rio Bonito do Iguaçu** (`322.26 ha` out of `15,560.87 ha`, `2.07%`), and **Nova Laranjeiras** (`251.98 ha` out of `6,890.08 ha`, `3.66%`), whereas higher proportional impacts appeared in smaller polygons such as **Bocaiúva do Sul** (`128.64 ha` out of `468.55 ha`, `27.46%`) and **Reserva do Iguaçu** (`122.16 ha` out of `733.40 ha`, `16.66%`).
+## Method
 
-![EUDR Compliance Screening Map](data/processed/eudr_risk_map.png)
+1. **Data Loading & Filtering:** Loads CAR property polygons (`PR_AREA_IMOVEL.gpkg`, layer `AREA_IMOVEL`) and MapBiomas Alerta shapefiles (selecting the latest matching `.shp` file in the configured folder), keeping alerts in Paraná detected after `2020-12-31`.
+2. **Reprojection & Geometry Cleaning:** Reprojects layers to `SIRGAS 2000 / UTM Zone 22S (EPSG:31982)`, removes null or empty geometries, repairs invalid geometries with `make_valid()`, and retains valid `Polygon` and `MultiPolygon` features.
+3. **Integrity Checks:** Checks for duplicate property identifiers (`cod_imovel`) and logs any invalid/missing alert dates (`NaT`) excluded by the cutoff filter.
+4. **Effective Spatial Join & Non-Overlapping Area:** Uses `sjoin` (`intersects`) to find candidate property-alert pairs, keeps pairs with positive intersection area (`area > 0`) to count distinct alerts and detection years per property, and applies `unary_union` to intersecting alert geometries per property so overlapping alerts are not double-counted.
+5. **Thresholding & Export:** Flags properties with net overlapping area above `0.05 ha` (`500 m²`) and exports `data/processed/eudr_audit_report.csv` and `data/processed/eudr_risk_map.png`.
+
+## Limitations & Responsible Use
+
+- **Satellite alert vs. legal status:** MapBiomas Alerta detects vegetation suppression remotely; EUDR compliance involves specific regulatory definitions, commodity scope, and legality checks beyond satellite screening.
+- **Detection date vs. clearing date:** `datadetec` reflects detection timing and may differ from the exact clearing event or image dates (`dtimgant` / `dtimgdep`).
+- **Self-declared CAR & overlapping cadastres:** CAR boundaries are self-declared and neighboring/overlapping registrations can cause an alert to appear in more than one property record.
+- **Single UTM zone across Paraná:** Reprojecting the entire state to `EPSG:31982` provides a practical metric workspace, with minor area distortion toward western Paraná (UTM Zone 21S).
+- **Responsible use:** Do not use screening outputs on their own to label individual producers or operators; verify findings with official records and field/technical assessment.
 
 ## Repository Structure
 
 ```text
-eudr-car-compliance-auditor/
-├── data/
-│   ├── raw/          # Input SICAR (GPKG) and MapBiomas Alerta (SHP) files
-│   └── processed/    # Generated audit CSV and 300 DPI executive map
 ├── 01_auditor_eudr.ipynb
+├── data/
+│   ├── raw/          # Local raw inputs (not published)
+│   └── processed/    # eudr_audit_report.csv and eudr_risk_map.png
 └── README.md
